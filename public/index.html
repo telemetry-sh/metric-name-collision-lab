@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="An interactive lab about metric identity loss during Prometheus name escaping."
+    >
+    <title>Metric Name Collision Lab</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="masthead">
+      <a class="wordmark" href="/" aria-label="Metric Name Collision Lab home">
+        <span class="wordmark-mark">M:N</span>
+        <span>metric name collision lab</span>
+      </a>
+      <div class="masthead-links">
+        <span class="runtime">XQuery 3.1 · BaseX</span>
+        <a href="https://telemetry.sh">telemetry.sh ↗</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">identity is part of the signal</p>
+          <h1>
+            <span id="hero-source">9</span> names in.
+            <span class="ink-red"><span id="hero-exported">3</span> names out.</span>
+          </h1>
+          <p class="dek">
+            Dot, dash, and underscore are different until legacy escaping
+            rewrites them to the same byte sequence. The chart still looks
+            healthy. The metric identity is already gone.
+          </p>
+        </div>
+        <div class="hero-stamp" aria-label="Identity loss percentage">
+          <span id="hero-loss">66.7%</span>
+          <small>series identity lost</small>
+        </div>
+      </section>
+
+      <section class="controls-panel" aria-labelledby="controls-title">
+        <div class="section-label">
+          <span>01</span>
+          <h2 id="controls-title">Set the collision surface</h2>
+          <button id="reset" class="text-button" type="button">reset defaults</button>
+        </div>
+        <div class="controls">
+          <label>
+            <span>metric families <output id="families-value">3</output></span>
+            <input id="families" type="range" min="2" max="6" value="3">
+          </label>
+          <label>
+            <span>name variants <output id="variants-value">3</output></span>
+            <input id="variants" type="range" min="2" max="4" value="3">
+          </label>
+          <label>
+            <span>service replicas <output id="replicas-value">4</output></span>
+            <input id="replicas" type="range" min="1" max="8" value="4">
+          </label>
+          <label>
+            <span>metadata drift <output id="conflictPct-value">67%</output></span>
+            <input id="conflictPct" type="range" min="0" max="100" step="1" value="67">
+          </label>
+        </div>
+      </section>
+
+      <section class="scoreboard" aria-label="Simulation summary">
+        <article>
+          <span class="score-label">source series</span>
+          <strong id="source-series">36</strong>
+          <small>distinct before escaping</small>
+        </article>
+        <article class="score-danger">
+          <span class="score-label">dropped identities</span>
+          <strong id="dropped-series">24</strong>
+          <small>one survivor per collision</small>
+        </article>
+        <article>
+          <span class="score-label">fan-in</span>
+          <strong><span id="fan-in">3</span>:1</strong>
+          <small>original names per export</small>
+        </article>
+        <article>
+          <span class="score-label">type/unit conflicts</span>
+          <strong id="conflicting-families">2</strong>
+          <small>families with visible metadata drift</small>
+        </article>
+      </section>
+
+      <section class="collision-section" aria-labelledby="collision-title">
+        <div class="section-label">
+          <span>02</span>
+          <h2 id="collision-title">Watch identity collapse</h2>
+          <div class="legend">
+            <span><i class="dot source-dot"></i> original</span>
+            <span><i class="dot collision-dot"></i> escaped</span>
+          </div>
+        </div>
+        <div id="collision-groups" class="collision-groups" aria-live="polite"></div>
+      </section>
+
+      <section class="strategy-section" aria-labelledby="strategy-title">
+        <div class="section-label">
+          <span>03</span>
+          <h2 id="strategy-title">The negotiation decides the outcome</h2>
+        </div>
+        <div class="strategy-grid">
+          <article class="strategy-card strategy-lossy">
+            <div class="strategy-heading">
+              <span class="scheme">escaping=underscores</span>
+              <span class="status-pill bad">lossy</span>
+            </div>
+            <div class="strategy-count">
+              <strong id="underscore-names">3</strong>
+              <span>exported names</span>
+            </div>
+            <p>Every non-legacy character becomes an underscore. Existing underscores stay underscores.</p>
+            <div class="mini-flow" aria-hidden="true">
+              <code>metric.name</code>
+              <code>metric-name</code>
+              <code>metric_name</code>
+              <b>metric_name</b>
+            </div>
+          </article>
+          <article class="strategy-card strategy-safe">
+            <div class="strategy-heading">
+              <span class="scheme">escaping=allow-utf-8</span>
+              <span class="status-pill good">preserved</span>
+            </div>
+            <div class="strategy-count">
+              <strong id="utf8-names">9</strong>
+              <span>exported names</span>
+            </div>
+            <p>The original names survive content negotiation and remain separately queryable.</p>
+            <div class="mini-flow safe-flow" aria-hidden="true">
+              <code>metric.name</code>
+              <code>metric-name</code>
+              <code>metric_name</code>
+              <b>3 distinct names</b>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="evidence-section" aria-labelledby="evidence-title">
+        <div class="section-label">
+          <span>04</span>
+          <h2 id="evidence-title">Telemetry keeps the receipts</h2>
+          <a href="/api/telemetry">view payload ↗</a>
+        </div>
+        <div class="evidence-layout">
+          <nav class="signal-tabs" aria-label="Telemetry signals">
+            <button class="signal-tab active" type="button" data-signal="trace">trace event</button>
+            <button class="signal-tab" type="button" data-signal="log">correlated log</button>
+            <button class="signal-tab" type="button" data-signal="metric">diagnostic metric</button>
+          </nav>
+          <pre id="evidence"><code></code></pre>
+          <aside>
+            <p class="aside-kicker">telemetry.sh query</p>
+            <code>metric.original_names<br>| group by metric.exported_name<br>| where count_distinct(name) &gt; 1</code>
+            <p>One view links the flattened export name back to every original name, instrument, unit, replica, log, and trace event.</p>
+          </aside>
+        </div>
+      </section>
+
+      <section class="lesson">
+        <p class="eyebrow">the lesson</p>
+        <blockquote>
+          A stable time series can still be the result of
+          <em>several incompatible instruments taking turns being “the metric.”</em>
+        </blockquote>
+        <p>
+          Monitor exporter warnings and compare the set of source descriptors
+          with the set of exported names. Cardinality going down is not always
+          an optimization.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <span>deterministic · local · no upstream traffic</span>
+      <a href="https://github.com/telemetry-sh/metric-name-collision-lab">source ↗</a>
+    </footer>
+
+    <div id="error-banner" class="error-banner" role="alert" hidden></div>
+  </body>
+</html>

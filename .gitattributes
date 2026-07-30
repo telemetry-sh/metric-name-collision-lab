@@ -1,0 +1,6 @@
+model/*.xq linguist-detectable=true
+public/** linguist-vendored
+service/** linguist-vendored
+tests/** linguist-vendored
+Dockerfile linguist-vendored
+Makefile linguist-vendored

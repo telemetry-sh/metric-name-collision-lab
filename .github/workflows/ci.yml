@@ -1,0 +1,44 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build XQuery lab
+        run: docker build --tag metric-name-collision-lab:test .
+      - name: Run model and API tests
+        run: docker run --rm metric-name-collision-lab:test make check
+      - name: Check browser JavaScript
+        run: node --check public/app.js
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build image
+        run: docker build --tag metric-name-collision-lab:smoke .
+      - name: Smoke test live service
+        run: |
+          docker run --detach --name metric-name-collision-lab \
+            --publish 3000:3000 metric-name-collision-lab:smoke
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if curl --fail --silent http://127.0.0.1:3000/healthz; then
+              curl --fail --silent http://127.0.0.1:3000/api/simulate \
+                | python3 -c 'import json,sys; data=json.load(sys.stdin); assert data["summary"]["droppedSeries"] == 24'
+              curl --fail --silent http://127.0.0.1:3000/api/telemetry \
+                | python3 -c 'import json,sys; data=json.load(sys.stdin); assert len(data["resourceSpans"][0]["scopeSpans"][0]["spans"]) == 4'
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs metric-name-collision-lab
+          exit 1
